@@ -1,0 +1,345 @@
+#include <iostream>
+#include <iomanip>
+#include <vector>
+#include <fstream>
+#include <string>
+
+using namespace std;
+
+// ================= USER =================
+struct User
+{
+    string name;
+    string phone;
+    string pass;
+};
+
+vector<User> users;
+
+// ================= SEAT =================
+struct Seat
+{
+    int id;
+    bool booked;
+};
+
+Seat seats[100];
+
+int totalRevenue = 0;
+int ticketPrice = 100;
+
+// ================= FILE HANDLING =================
+void saveUsers()
+{
+    ofstream fout("users.txt");
+
+    for (int i = 0; i < users.size(); i++)
+    {
+        fout << users[i].name << " "
+             << users[i].phone << " "
+             << users[i].pass << endl;
+    }
+
+    fout.close();
+}
+
+void loadUsers()
+{
+    ifstream fin("users.txt");
+
+    if (!fin)
+        return;
+
+    users.clear();
+
+    User u;
+
+    while (fin >> u.name >> u.phone >> u.pass)
+    {
+        users.push_back(u);
+    }
+
+    fin.close();
+}
+
+void saveSeats()
+{
+    ofstream fout("seats.txt");
+
+    fout << totalRevenue << endl;
+
+    for (int i = 0; i < 100; i++)
+    {
+        fout << seats[i].booked << " ";
+    }
+
+    fout.close();
+}
+
+void loadSeats()
+{
+    ifstream fin("seats.txt");
+
+    for (int i = 0; i < 100; i++)
+    {
+        seats[i].id = i + 1;
+    }
+
+    if (!fin)
+    {
+        for (int i = 0; i < 100; i++)
+        {
+            seats[i].booked = false;
+        }
+
+        return;
+    }
+
+    fin >> totalRevenue;
+
+    for (int i = 0; i < 100; i++)
+    {
+        fin >> seats[i].booked;
+    }
+
+    fin.close();
+}
+
+// ================= BORDER =================
+void border()
+{
+    cout << "\n====================================================\n";
+    cout << "            AUDITORIUM BOOKING SYSTEM               \n";
+    cout << "====================================================\n";
+}
+
+// ================= SHOW SEATS =================
+void showSeats()
+{
+    border();
+
+    cout << "\nAvailable Seats:\n\n";
+
+    int index = 0;
+
+    for (int row = 0; row < 10; row++)
+    {
+        for (int col = 0; col < 10; col++)
+        {
+            if (seats[index].booked)
+            {
+                cout << "[XX] ";
+            }
+            else
+            {
+                cout << "["
+                     << setw(2)
+                     << setfill('0')
+                     << seats[index].id
+                     << "] ";
+            }
+
+            index++;
+        }
+
+        cout << endl << endl;
+    }
+}
+
+// ================= BOOK SEAT =================
+void bookSeat()
+{
+    int count;
+
+    cout << "\nHow many seats do you want to book? ";
+    cin >> count;
+
+    for (int i = 0; i < count; i++)
+    {
+        int id;
+
+        cout << "Enter seat number: ";
+        cin >> id;
+
+        if (id < 1 || id > 100)
+        {
+            cout << "Invalid seat number!\n";
+            i--;
+            continue;
+        }
+
+        if (seats[id - 1].booked)
+        {
+            cout << "Seat already booked!\n";
+            i--;
+            continue;
+        }
+
+        seats[id - 1].booked = true;
+
+        totalRevenue += ticketPrice;
+
+        cout << "Seat booked successfully!\n";
+    }
+
+    saveSeats();
+}
+
+// ================= CANCEL SEAT =================
+void cancelSeat()
+{
+    int id;
+
+    cout << "Enter seat number to cancel: ";
+    cin >> id;
+
+    if (id < 1 || id > 100)
+    {
+        cout << "Invalid seat number!\n";
+        return;
+    }
+
+    if (!seats[id - 1].booked)
+    {
+        cout << "Seat is not booked!\n";
+        return;
+    }
+
+    seats[id - 1].booked = false;
+
+    totalRevenue -= ticketPrice;
+
+    saveSeats();
+
+    cout << "Booking cancelled successfully!\n";
+}
+
+// ================= USER MENU =================
+void userMenu()
+{
+    int ch;
+
+    while (true)
+    {
+        border();
+
+        cout << "\n1. Show Seats";
+        cout << "\n2. Book Seat";
+        cout << "\n3. Cancel Seat";
+        cout << "\n4. Show Revenue";
+        cout << "\n5. Logout";
+
+        cout << "\n\nEnter choice: ";
+        cin >> ch;
+
+        switch (ch)
+        {
+            case 1:
+                showSeats();
+                break;
+
+            case 2:
+                showSeats();
+                bookSeat();
+                break;
+
+            case 3:
+                cancelSeat();
+                break;
+
+            case 4:
+                cout << "\nTotal Revenue = " << totalRevenue << endl;
+                break;
+
+            case 5:
+                return;
+
+            default:
+                cout << "Invalid choice!\n";
+        }
+    }
+}
+
+// ================= MAIN =================
+int main()
+{
+    loadUsers();
+    loadSeats();
+
+    int ch;
+
+    while (true)
+    {
+        border();
+
+        cout << "\n1. Register";
+        cout << "\n2. Login";
+        cout << "\n3. Exit";
+
+        cout << "\n\nEnter choice: ";
+        cin >> ch;
+
+        if (ch == 1)
+        {
+            User u;
+
+            cout << "Enter Name: ";
+            cin >> u.name;
+
+            cout << "Enter Phone: ";
+            cin >> u.phone;
+
+            cout << "Enter Password: ";
+            cin >> u.pass;
+
+            users.push_back(u);
+
+            saveUsers();
+
+            cout << "\nRegistration Successful!\n";
+        }
+        else if (ch == 2)
+        {
+            string n, p;
+
+            cout << "Enter Name: ";
+            cin >> n;
+
+            cout << "Enter Password: ";
+            cin >> p;
+
+            bool found = false;
+
+            for (int i = 0; i < users.size(); i++)
+            {
+                if (users[i].name == n &&
+                    users[i].pass == p)
+                {
+                    found = true;
+                    break;
+                }
+            }
+
+            if (found)
+            {
+                cout << "\nLogin Successful!\n";
+                userMenu();
+            }
+            else
+            {
+                cout << "\nInvalid Login!\n";
+            }
+        }
+        else if (ch == 3)
+        {
+            cout << "\nThank You!\n";
+            break;
+        }
+        else
+        {
+            cout << "\nInvalid Choice!\n";
+        }
+    }
+
+    return 0;
+}
